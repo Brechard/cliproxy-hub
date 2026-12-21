@@ -5,6 +5,10 @@ proxy can also publish it on the CLIProxyAPI origin at the same path, which the 
 first. Every response carries X-Quota-History: 1 so the panel can recognize it. It needs
 the proxy's management key as a bearer token, which the panel already holds; CORS is open
 because the key, not the origin, is what grants access.
+
+GET and POST /v1/quota-history/catalog-sync report and run the host's model catalog sync
+(catalog_sync.py). The path sits under the history prefix so a reverse proxy that already
+publishes /v1/quota-history publishes it too.
 """
 import datetime as dt
 import hmac
@@ -16,6 +20,7 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+import catalog_sync
 import quota_history
 from reset_router import KEY_FILE
 
@@ -23,6 +28,8 @@ HOST = os.environ.get("QUOTA_HISTORY_HOST", "127.0.0.1")
 PORT = int(os.environ.get("QUOTA_HISTORY_PORT", "8318"))
 INTERVAL = 300
 SERVICE_HEADER = "X-Quota-History"
+HISTORY_PATH = "/v1/quota-history"
+CATALOG_SYNC_PATH = HISTORY_PATH + "/catalog-sync"
 
 
 def management_key():
@@ -36,7 +43,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Authorization")
-        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Expose-Headers", SERVICE_HEADER)
         # Lets the panel tell this service's 401 apart from another server's at the same path.
         self.send_header(SERVICE_HEADER, "1")
@@ -50,13 +57,29 @@ class Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.reply(204)
 
+    def authorized(self):
+        supplied = self.headers.get("Authorization", "").encode()
+        if hmac.compare_digest(supplied, ("Bearer " + management_key()).encode()):
+            return True
+        self.reply(401, {"error": "unauthorized"})
+        return False
+
+    def do_POST(self):
+        if urlparse(self.path).path != CATALOG_SYNC_PATH:
+            return self.reply(404, {"error": "not found"})
+        if self.authorized():
+            self.reply(*catalog_sync.run())
+
     def do_GET(self):
         url = urlparse(self.path)
-        if url.path != "/v1/quota-history":
+        if url.path == CATALOG_SYNC_PATH:
+            if self.authorized():
+                self.reply(200, catalog_sync.state())
+            return None
+        if url.path != HISTORY_PATH:
             return self.reply(404, {"error": "not found"})
-        supplied = self.headers.get("Authorization", "").encode()
-        if not hmac.compare_digest(supplied, ("Bearer " + management_key()).encode()):
-            return self.reply(401, {"error": "unauthorized"})
+        if not self.authorized():
+            return None
         try:
             days = min(60.0, max(0.1, float(parse_qs(url.query).get("days", ["60"])[0])))
         except ValueError:

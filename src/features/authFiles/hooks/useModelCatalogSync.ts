@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiClient, modelsApi } from '@/services/api';
+import { apiClient } from '@/services/api';
+import { refreshModelCatalog } from '@/features/catalogSync/refreshModelCatalog';
 import { useAuthStore, useNotificationStore } from '@/stores';
 import { useModelsStore } from '@/stores/useModelsStore';
 import { syncModelCatalog as runModelCatalogSync } from '../modelCatalogSync';
@@ -28,7 +29,7 @@ export function useModelCatalogSync(onSynced: () => void) {
     () =>
       runModelCatalogSync(
         {
-          refreshCatalog: () => modelsApi.refreshCatalog(),
+          refreshCatalog: () => refreshModelCatalog(),
           isConnected: () => useAuthStore.getState().connectionStatus === 'connected',
           getConnectionRevision: () => apiClient.getConnectionRevision(),
           isMounted: () => mountedRef.current,

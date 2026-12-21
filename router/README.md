@@ -18,6 +18,14 @@ It also records every reading to `~/.local/share/cliproxy-reset-router/history.j
 and serves it at `http://127.0.0.1:8318/v1/quota-history?days=N` for the panel's quota history
 chart. That endpoint takes the management key as a bearer token, like the Management API.
 
+It also runs the host's model catalog sync for the panel: `POST /v1/quota-history/catalog-sync`
+runs `~/.local/bin/cliproxy-catalog-sync --retry-minutes ''` once (override with `CATALOG_SYNC_BIN`)
+and returns its exit code, last output lines and status file; `GET` returns the last status. The
+panel's catalog refresh buttons call it first, because a proxy reading its catalogs from local
+files (`models.catalog`) only re-reads them on `POST /v8/management/models/refresh`. Without the
+script the endpoint answers 404 and the panel falls back to the proxy's refresh. The path sits
+under the history prefix so a reverse proxy that publishes `/v1/quota-history` publishes it too.
+
 It talks only to the Management API on `127.0.0.1:8317` (override with `CLIPROXY_URL`) and uses
 Python 3.9+ stdlib only.
 

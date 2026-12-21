@@ -28,7 +28,8 @@ import {
   useModelsStore,
   useThemeStore,
 } from '@/stores';
-import { apiClient, configApi, modelsApi, versionApi } from '@/services/api';
+import { apiClient, configApi, versionApi } from '@/services/api';
+import { refreshModelCatalog } from '@/features/catalogSync/refreshModelCatalog';
 import { useApiKeyForModels } from '@/hooks/useApiKeysForModels';
 import { useRevealGroup } from '@/hooks/motion';
 import { formatDateTimeValue } from '@/utils/format';
@@ -257,7 +258,7 @@ export function SystemPage() {
       requestId === catalogRequestId.current && revision === apiClient.getConnectionRevision();
     setSyncingModelCatalog(true);
     try {
-      await modelsApi.refreshCatalog(isCurrent);
+      await refreshModelCatalog(isCurrent);
       if (!isCurrent()) return;
       await fetchModels({ forceRefresh: true });
       if (!isCurrent()) return;
