@@ -2008,6 +2008,7 @@
     "models_catalog_refresh_hint": "更新所有用户共用的模型目录，获取最新模型信息。",
     "models_catalog_refresh_success": "模型目录已更新。",
     "models_catalog_refresh_failed": "模型目录更新失败",
+    "latest_model": "最新",
     "title": "系统信息",
     "about_title": "CLI Proxy API Management Center",
     "models_search": "搜索模型或别名",

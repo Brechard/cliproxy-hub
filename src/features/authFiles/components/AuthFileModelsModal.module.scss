@@ -11,6 +11,34 @@
   padding-right: 2px;
 }
 
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  & + & {
+    margin-top: 8px;
+  }
+}
+
+.groupLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 4px 10px 0;
+}
+
+.latestBadge {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--primary-color);
+  background: var(--primary-8);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
 .item {
   display: flex;
   align-items: baseline;

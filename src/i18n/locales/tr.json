@@ -2015,6 +2015,7 @@
     "models_catalog_refresh_hint": "En son model bilgilerini almak için tüm kullanıcıların paylaştığı model kataloğunu güncelleyin.",
     "models_catalog_refresh_success": "Model kataloğu güncellendi.",
     "models_catalog_refresh_failed": "Model kataloğu güncellenemedi",
+    "latest_model": "En yeni",
     "title": "Sistem Bilgileri",
     "about_title": "CLIProxyAPI Yönetim Merkezi",
     "models_search": "Model veya takma ad ara",

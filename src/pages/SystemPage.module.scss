@@ -300,7 +300,6 @@
   }
 
   ul {
-    margin-top: 0.75rem;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -308,6 +307,9 @@
 
   li {
     min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 
   button {
@@ -329,6 +331,48 @@
     small {
       font: 0.8rem $font-family;
       color: var(--text-secondary);
+    }
+  }
+}
+
+.subfamily {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 12px;
+  margin-top: 12px;
+
+  h4 {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    line-height: 36px;
+    overflow-wrap: anywhere;
+  }
+
+  .latest button {
+    border-color: var(--primary-color);
+  }
+}
+
+.latestBadge {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--primary-color);
+  background: var(--primary-8);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+@container (max-width: 520px) {
+  .subfamily {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+
+    h4 {
+      line-height: 1.4;
     }
   }
 }

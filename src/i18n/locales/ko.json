@@ -2015,6 +2015,7 @@
     "models_catalog_refresh_hint": "모든 사용자가 공유하는 모델 카탈로그를 업데이트하여 최신 모델 정보를 가져옵니다.",
     "models_catalog_refresh_success": "모델 카탈로그가 업데이트되었습니다.",
     "models_catalog_refresh_failed": "모델 카탈로그 업데이트 실패",
+    "latest_model": "최신",
     "title": "시스템 정보",
     "about_title": "CLI Proxy API 관리 센터",
     "models_search": "모델 또는 별칭 검색",

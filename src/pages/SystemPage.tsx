@@ -35,7 +35,7 @@ import { useRevealGroup } from '@/hooks/motion';
 import { formatDateTimeValue } from '@/utils/format';
 import { compareVersions } from '@/utils/compareVersions';
 import { classifyModels } from '@/utils/models';
-import { sortModelsBy } from '@/utils/modelOrder';
+import { groupModelsByFamily } from '@/utils/modelOrder';
 import { STORAGE_KEY_AUTH } from '@/utils/constants';
 import { copyToClipboard } from '@/utils/clipboard';
 import iconGemini from '@/assets/icons/gemini.svg';
@@ -183,11 +183,7 @@ export function SystemPage() {
   }, [models, query]);
   const otherLabel = t('system_info.other_models');
   const groupedModels = useMemo(
-    () =>
-      classifyModels(
-        sortModelsBy(filteredModels, (model) => model.name),
-        { otherLabel }
-      ),
+    () => classifyModels(filteredModels, { otherLabel }),
     [filteredModels, otherLabel]
   );
   const requestLogEnabled = config?.requestLog ?? false;
@@ -556,17 +552,30 @@ export function SystemPage() {
                   {group.label}
                   <span>{group.items.length}</span>
                 </h3>
-                <ul>
-                  {group.items.map((model) => (
-                    <li key={model.name}>
-                      <CopyValue
-                        value={model.name}
-                        label={model.alias || model.displayName}
-                        description={model.description}
-                      />
-                    </li>
-                  ))}
-                </ul>
+                {groupModelsByFamily(group.items, (model) => model.name).map((sub) => (
+                  <div key={sub.family} className={styles.subfamily}>
+                    <h4>{sub.label}</h4>
+                    <ul>
+                      {sub.items.map((model, index) => {
+                        const latest = index === 0 && sub.items.length > 1;
+                        return (
+                          <li key={model.name} className={latest ? styles.latest : undefined}>
+                            <CopyValue
+                              value={model.name}
+                              label={model.alias || model.displayName}
+                              description={model.description}
+                            />
+                            {latest && (
+                              <span className={styles.latestBadge}>
+                                {t('system_info.latest_model')}
+                              </span>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
               </div>
             );
           })}

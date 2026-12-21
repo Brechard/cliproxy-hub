@@ -2015,6 +2015,7 @@
     "models_catalog_refresh_hint": "Update the shared model catalog to get the latest model information.",
     "models_catalog_refresh_success": "Model catalog updated.",
     "models_catalog_refresh_failed": "Model catalog update failed",
+    "latest_model": "Latest",
     "title": "System Information",
     "about_title": "CLI Proxy API Management Center",
     "models_search": "Search models or aliases",

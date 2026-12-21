@@ -1960,6 +1960,7 @@
     "models_catalog_refresh_hint": "Cập nhật danh mục mô hình dùng chung cho mọi người để lấy thông tin mô hình mới nhất.",
     "models_catalog_refresh_success": "Đã cập nhật danh mục mô hình.",
     "models_catalog_refresh_failed": "Cập nhật danh mục mô hình thất bại",
+    "latest_model": "Mới nhất",
     "title": "Thông tin hệ thống",
     "about_title": "Trung tâm Quản lý CLI Proxy API",
     "models_search": "Tìm mô hình hoặc bí danh",
