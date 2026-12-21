@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import type { AuthFileModelItem } from '@/features/authFiles/constants';
 import { isModelExcluded } from '@/features/authFiles/constants';
+import { sortModelsBy } from '@/utils/modelOrder';
 import styles from './AuthFileModelsModal.module.scss';
 
 export type AuthFileModelsModalProps = {
@@ -53,7 +54,7 @@ export function AuthFileModelsModal(props: AuthFileModelsModalProps) {
         />
       ) : (
         <div className={styles.list}>
-          {models.map((model) => {
+          {sortModelsBy(models, (model) => model.id).map((model) => {
             const excludedModel = isModelExcluded(model.id, fileType, excluded);
             return (
               <div

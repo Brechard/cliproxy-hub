@@ -35,6 +35,7 @@ import { useRevealGroup } from '@/hooks/motion';
 import { formatDateTimeValue } from '@/utils/format';
 import { compareVersions } from '@/utils/compareVersions';
 import { classifyModels } from '@/utils/models';
+import { sortModelsBy } from '@/utils/modelOrder';
 import { STORAGE_KEY_AUTH } from '@/utils/constants';
 import { copyToClipboard } from '@/utils/clipboard';
 import iconGemini from '@/assets/icons/gemini.svg';
@@ -182,7 +183,11 @@ export function SystemPage() {
   }, [models, query]);
   const otherLabel = t('system_info.other_models');
   const groupedModels = useMemo(
-    () => classifyModels(filteredModels, { otherLabel }),
+    () =>
+      classifyModels(
+        sortModelsBy(filteredModels, (model) => model.name),
+        { otherLabel }
+      ),
     [filteredModels, otherLabel]
   );
   const requestLogEnabled = config?.requestLog ?? false;
