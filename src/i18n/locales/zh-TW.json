@@ -60,7 +60,7 @@
     "custom_headers_add": "新增請求標頭",
     "custom_headers_key_placeholder": "Header 名稱，例如 X-Custom-Header",
     "custom_headers_value_placeholder": "Header 值",
-    "model_name_placeholder": "模型名稱，例如 claude-3-5-sonnet-20241022",
+    "model_name_placeholder": "模型名稱，例如 claude-sonnet-5-6",
     "model_alias_placeholder": "模型別名（選填）",
     "invalid_provider_index": "找不到這個供應商，請重新整理頁面。",
     "unsaved_changes_title": "未儲存的變更",

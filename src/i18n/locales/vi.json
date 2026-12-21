@@ -60,7 +60,7 @@
     "custom_headers_add": "Thêm Header",
     "custom_headers_key_placeholder": "Tên header, ví dụ X-Custom-Header",
     "custom_headers_value_placeholder": "Giá trị header",
-    "model_name_placeholder": "Tên model, ví dụ claude-3-5-sonnet-20241022",
+    "model_name_placeholder": "Tên model, ví dụ claude-sonnet-5-6",
     "model_alias_placeholder": "Bí danh model (tùy chọn)",
     "invalid_provider_index": "Chỉ mục provider không hợp lệ.",
     "unsaved_changes_title": "Thay đổi chưa lưu",

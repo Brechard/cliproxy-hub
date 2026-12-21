@@ -60,7 +60,7 @@
     "custom_headers_add": "헤더 추가",
     "custom_headers_key_placeholder": "헤더 이름 (예: X-Custom-Header)",
     "custom_headers_value_placeholder": "헤더 값",
-    "model_name_placeholder": "모델 이름 (예: claude-3-5-sonnet-20241022)",
+    "model_name_placeholder": "모델 이름 (예: claude-sonnet-5-6)",
     "model_alias_placeholder": "모델 별칭 (선택 사항)",
     "invalid_provider_index": "유효하지 않은 공급자 인덱스입니다.",
     "unsaved_changes_title": "저장되지 않은 변경 사항",

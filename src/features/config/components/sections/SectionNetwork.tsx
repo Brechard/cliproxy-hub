@@ -216,7 +216,7 @@ export function SectionNetwork({
           <StringListEditor
             value={values.routingSessionAffinityRebindOnModels}
             disabled={disabled}
-            placeholder="claude-opus-4-1"
+            placeholder="claude-opus-5-6"
             inputAriaLabel={t(
               'config_management.visual.additions.routingSessionAffinityRebindOnModels.label'
             )}

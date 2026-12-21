@@ -60,7 +60,7 @@
     "custom_headers_add": "添加请求头",
     "custom_headers_key_placeholder": "Header 名称，例如 X-Custom-Header",
     "custom_headers_value_placeholder": "Header 值",
-    "model_name_placeholder": "模型名称，例如 claude-3-5-sonnet-20241022",
+    "model_name_placeholder": "模型名称，例如 claude-sonnet-5-6",
     "model_alias_placeholder": "模型别名 (可选)",
     "invalid_provider_index": "找不到这个提供商，请刷新页面。",
     "unsaved_changes_title": "未保存的更改",

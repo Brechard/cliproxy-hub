@@ -60,7 +60,7 @@
     "custom_headers_add": "Add Header",
     "custom_headers_key_placeholder": "Header name, e.g. X-Custom-Header",
     "custom_headers_value_placeholder": "Header value",
-    "model_name_placeholder": "Model name, e.g. claude-3-5-sonnet-20241022",
+    "model_name_placeholder": "Model name, e.g. claude-sonnet-5-6",
     "model_alias_placeholder": "Model alias (optional)",
     "invalid_provider_index": "Invalid provider index.",
     "unsaved_changes_title": "Unsaved changes",

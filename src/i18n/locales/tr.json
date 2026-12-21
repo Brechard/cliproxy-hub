@@ -60,7 +60,7 @@
     "custom_headers_add": "Üst Bilgi Ekle",
     "custom_headers_key_placeholder": "Üst Bilgi Adı, Ör. X-Custom-Header",
     "custom_headers_value_placeholder": "Üst Bilgi Değeri",
-    "model_name_placeholder": "Model Adı, Ör. claude-3-5-sonnet-20241022",
+    "model_name_placeholder": "Model Adı, Ör. claude-sonnet-5-6",
     "model_alias_placeholder": "Model Takma Adı (İsteğe Bağlı)",
     "invalid_provider_index": "Geçersiz Sağlayıcı Dizini.",
     "unsaved_changes_title": "Kaydedilmemiş Değişiklikler",
