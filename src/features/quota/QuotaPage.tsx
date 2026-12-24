@@ -2,7 +2,7 @@
  * 额度查询页：提供商 tabs + 统一卡网格。
  *
  * 保留的行为契约（重设计不改）：
- * - 现有提供商保持点击加载；Devin 首次可见时主动查询一次，不轮询；
+ * - 打开页面及窗口重新聚焦时自动加载全部凭证（5 分钟内不重复，见 useQuotaAutoLoad），不轮询；
  * - cacheGeneration 会话隔离 + request-id 去重（见 useQuotaBatchLoader）；
  * - 文件列表变化后按 provider 剪枝额度缓存（已删文件不残留）；
  * - useHeaderRefresh 单槽位：本页唯一注册者，全局刷新 = 重取文件列表。
@@ -55,7 +55,7 @@ import {
   type QuotaFileEntry,
 } from './logic';
 import { nextRecoveryMs } from './resetSchedule';
-import { QUOTA_ADAPTERS, getQuotaSetter, type QuotaCardState } from './providers';
+import { QUOTA_ADAPTERS, getQuotaMap, getQuotaSetter, type QuotaCardState } from './providers';
 import {
   codexCreditOverageKey,
   countCodexCreditOverageKeys,
@@ -63,6 +63,7 @@ import {
 import type { QuotaProviderType } from './providers/types';
 import { useDevinQuotaAutoLoad } from './providers/devin/useDevinQuotaAutoLoad';
 import { useQuotaActions } from './hooks/useQuotaActions';
+import { markQuotaLoaded, useQuotaAutoLoad } from './hooks/useQuotaAutoLoad';
 import { useQuotaBatchLoader } from './hooks/useQuotaBatchLoader';
 import { readQuotaUiState, writeQuotaUiState } from './uiState';
 import styles from './QuotaPage.module.scss';
@@ -339,9 +340,35 @@ export function QuotaPage() {
         disableControls
       )
     ) {
+      if (pageItems.length === entries.length) markQuotaLoaded(sessionGeneration);
       void loadQuota(pageItems);
     }
-  }, [disableControls, error, filesGeneration, loading, loadQuota, pageItems, sessionGeneration]);
+  }, [
+    disableControls,
+    entries.length,
+    error,
+    filesGeneration,
+    loading,
+    loadQuota,
+    pageItems,
+    sessionGeneration,
+  ]);
+
+  // After the manual refresh above and before Devin's own query, so neither loads twice.
+  useQuotaAutoLoad({
+    entries,
+    ready:
+      !disableControls &&
+      !loading &&
+      !batchLoading &&
+      !error &&
+      !resettingQuotaName &&
+      filesGeneration === sessionGeneration,
+    statusOf: (entry) =>
+      // The store, not this render: the manual refresh may have just started.
+      getQuotaMap(QUOTA_ADAPTERS[entry.type])[getQuotaCacheKey(entry.file)]?.status,
+    loadQuota,
+  });
 
   useDevinQuotaAutoLoad(
     pageItems,
@@ -425,17 +452,6 @@ export function QuotaPage() {
             onChange={handleTabChange}
           />
         </div>
-
-        {autoRedeem && (tab === 'all' || tab === 'claude' || tab === 'codex') && (
-          <AutoRedeemCard plan={autoRedeem} nameFor={accountNameFor} disabled={disableControls} />
-        )}
-
-        <QuotaHistorySection
-          providers={
-            tab === 'all' ? ['claude', 'codex'] : tab === 'claude' || tab === 'codex' ? [tab] : []
-          }
-          refreshing={loading}
-        />
 
         <div className={styles.toolbar}>
           <div className={styles.search}>
@@ -560,12 +576,23 @@ export function QuotaPage() {
           </div>
         )}
 
+        {autoRedeem && (tab === 'all' || tab === 'claude' || tab === 'codex') && (
+          <AutoRedeemCard plan={autoRedeem} nameFor={accountNameFor} disabled={disableControls} />
+        )}
+
         {/* 时间线只比较当前页凭证，避免大量凭证一次性生成无界泳道。 */}
         <QuotaTimeline
           entries={pageItems}
           quotaFor={getQuota}
           displayNameFor={displayNameFor}
           resolvedTheme={resolvedTheme}
+        />
+
+        <QuotaHistorySection
+          providers={
+            tab === 'all' ? ['claude', 'codex'] : tab === 'claude' || tab === 'codex' ? [tab] : []
+          }
+          refreshing={loading}
         />
       </section>
     </div>
