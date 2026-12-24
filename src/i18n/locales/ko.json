@@ -2546,8 +2546,17 @@
     "used_at": "{{time}}에 자동 사용",
     "retrying": "{{time}}에 재시도 (마지막 결과: {{reason}})",
     "wait": "마지막 1분까지 대기",
-    "wait_hint": "만료 1분 전까지 이 초기화를 보류한 뒤 반드시 사용합니다. 끄면 만료 5분 전에 사용합니다.",
-    "save_failed": "설정을 저장할 수 없습니다."
+    "wait_hint": "만료 1분 전까지 이 초기화를 보류한 뒤 반드시 사용합니다. 끄면 만료 {{minutes}}분 전에 사용합니다.",
+    "save_failed": "설정을 저장할 수 없습니다.",
+    "title": "자동 초기화",
+    "description": "보관된 Codex 및 Claude 초기화를 만료 직전에 사용합니다.",
+    "off": "라우터에서 꺼져 있습니다(AUTO_REDEEM=off). 자동으로 사용하지 않습니다.",
+    "lead_label": "만료 전 시간(분)",
+    "none": "활성화된 계정에 보관된 초기화가 없습니다.",
+    "expires": "만료 {{time}}",
+    "last_used": "마지막 자동 사용: {{name}}, {{time}}",
+    "due_title": "지금 초기화를 사용할까요?",
+    "due_message": "일부 초기화는 만료까지 {{minutes}}분이 남지 않았습니다. 저장하면 바로 사용됩니다: {{number}}개."
   },
   "claude_reset": {
     "expiry_title": "수동 초기화 만료 시각 ({{timezone}})",

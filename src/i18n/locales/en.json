@@ -2546,8 +2546,17 @@
     "used_at": "Used automatically {{time}}",
     "retrying": "Trying again {{time}} (last try: {{reason}})",
     "wait": "Wait until the last minute",
-    "wait_hint": "Holds this reset until one minute before it expires, then always uses it. Off: used 5 minutes before.",
-    "save_failed": "The setting could not be saved."
+    "wait_hint": "Holds this reset until one minute before it expires, then always uses it. Off: used {{minutes}} minutes before.",
+    "save_failed": "The setting could not be saved.",
+    "title": "Automatic resets",
+    "description": "Banked Codex and Claude resets are used just before they expire.",
+    "off": "Switched off on the router (AUTO_REDEEM=off). No reset is used automatically.",
+    "lead_label": "Minutes before expiry",
+    "none": "No banked resets on enabled accounts.",
+    "expires": "Expires {{time}}",
+    "last_used": "Last used automatically: {{name}}, {{time}}",
+    "due_title": "Use resets now?",
+    "due_message": "{{minutes}} minutes before expiry has already passed for some resets. Saving uses them right away: {{number}}."
   },
   "claude_reset": {
     "expiry_title": "Manual reset expiry ({{timezone}})",

@@ -2,7 +2,13 @@ import { beforeAll, describe, expect, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '@/i18n';
-import { parseAutoRedeem, requestAutoRedeem } from '@/features/autoRedeem/api';
+import {
+  parseAutoRedeem,
+  parseLeadMinutes,
+  requestAutoRedeem,
+  resetsDueNow,
+} from '@/features/autoRedeem/api';
+import { AutoRedeemCard } from '@/features/autoRedeem/AutoRedeemCard';
 import { AutoRedeemControl } from '@/features/autoRedeem/AutoRedeemControl';
 import { CodexQuotaBody } from '@/features/quota/providers/codex/CodexQuotaBody';
 import { bindQuotaClasses, QUOTA_CLASS_KEYS } from '@/features/quota/types';
@@ -11,11 +17,14 @@ import { formatInstantShort } from '@/utils/quota';
 
 const raw = {
   enabled: true,
+  lead_seconds: 720,
+  history: [{ at: 500, auth_index: 'a' }],
   resets: [
     {
       auth_index: 'a',
       id: 'r1',
       mode: 'wait',
+      expires_at: 1060,
       next_try_at: 1000,
       tries: 2,
       last_error: 'http_429',
@@ -33,6 +42,7 @@ describe('auto-redeem client', () => {
         authIndex: 'a',
         id: 'r1',
         mode: 'wait',
+        expiresAtMs: 1_060_000,
         nextTryAtMs: 1_000_000,
         tries: 2,
         lastError: 'http_429',
@@ -75,12 +85,52 @@ describe('auto-redeem client', () => {
   });
 });
 
+describe('time before expiry', () => {
+  test('accepts whole minutes from 1 to 1440', () => {
+    expect(['1', ' 15 ', '1440'].map(parseLeadMinutes)).toEqual([1, 15, 1440]);
+    expect(['', '0', '1441', '2.5', '-3', '1e2'].map(parseLeadMinutes)).toEqual(
+      Array(6).fill(null)
+    );
+  });
+
+  test('counts resets a longer time would use at once, except waiting ones', () => {
+    const [reset] = parseAutoRedeem(raw).resets;
+    const auto = { ...reset, mode: 'auto' as const };
+    const now = auto.expiresAtMs - 10 * 60_000;
+    expect(resetsDueNow([auto, reset], 5, now)).toBe(0);
+    expect(resetsDueNow([auto, reset], 10, now)).toBe(1);
+  });
+});
+
 describe('auto-redeem control', () => {
   beforeAll(async () => {
     await i18n.changeLanguage('en');
   });
-  const plan = { setMode: () => undefined, saving: false };
-  const [reset] = parseAutoRedeem(raw).resets;
+  const state = parseAutoRedeem(raw);
+  const [reset] = state.resets;
+  const plan = {
+    state,
+    resetFor: () => reset,
+    setMode: () => undefined,
+    setLead: async () => true,
+    saving: false,
+  };
+
+  test('the summary lists resets, the time before expiry and the last use', () => {
+    const render = (enabled: boolean) =>
+      renderToStaticMarkup(
+        createElement(AutoRedeemCard, {
+          plan: { ...plan, state: { ...state, enabled } },
+          nameFor: () => 'Team',
+        })
+      );
+    const html = render(true);
+    expect(html).toContain('value="12"');
+    expect(html).toContain('Team');
+    expect(html).toContain(formatInstantShort(reset.expiresAtMs));
+    expect(html).toContain(formatInstantShort(500_000));
+    expect(render(false)).not.toContain('<input');
+  });
 
   test('shows the next try, its reason and the hold switch', () => {
     const html = renderToStaticMarkup(createElement(AutoRedeemControl, { reset, plan }));

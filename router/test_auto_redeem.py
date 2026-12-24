@@ -171,6 +171,35 @@ class Schedule(Case):
         self.assertEqual(self.times(),
                          [700, 760, 820, 880, 940, 950, 960, 970, 980, 990])
 
+    def test_the_time_before_expiry_can_be_changed_and_survives_a_restart(self):
+        self.fake.codex["c1"] = START + 5000
+        self.run_until(10)
+        self.redeemer.set_lead(1800)
+        self.restart()
+        self.run_until(5100, step=5)
+        self.assertEqual(self.times(), [3200])
+
+    def test_one_minute_lead(self):
+        self.fake.codex["c1"] = START + 1000
+        self.redeemer.set_lead(60)
+        self.run_until(1100)
+        self.assertEqual(self.times(), [940])
+
+    def test_shortening_the_time_stops_early_retries(self):
+        self.fake.codex["c1"] = START + 1000
+        self.fake.answers = [(200, {"code": "nothing_to_reset"})]
+        self.run_until(710)
+        self.redeemer.set_lead(120)
+        self.run_until(1100)
+        self.assertEqual(self.times(), [700, 880])
+
+    def test_a_long_time_retries_slowly_at_first(self):
+        self.fake.codex["c1"] = START + 2000
+        self.fake.answers = [(200, {"code": "nothing_to_reset"})] * 50
+        self.redeemer.set_lead(1800)
+        self.run_until(1950)
+        self.assertEqual(self.times(), [200, 800, 1400, 1700, 1760, 1820, 1880, 1940])
+
     def test_other_resets_are_untouched(self):
         self.fake.codex.update(soon=START + 1000, later=START + 90000, never=None)
         self.run_until(2000)
@@ -293,6 +322,14 @@ class Endpoint(Case):
         status, body = self.call({"auth_index": "cx", "id": "c1", "mode": "wait"})
         self.assertEqual((status, body["resets"][0]["mode"]), (200, "wait"))
         self.assertEqual(body["resets"][0]["next_try_at"], START + 940)
+
+    def test_sets_the_time_before_expiry(self):
+        status, body = self.call({"lead_minutes": 12})
+        self.assertEqual((status, body["lead_seconds"]), (200, 720))
+        self.assertEqual(body["resets"][0]["next_try_at"], START + 280)
+        for bad in (0, 1441, 2.5, "5", True, None):
+            self.assertEqual(self.call({"lead_minutes": bad})[0], 400)
+        self.assertEqual(self.redeemer.state()["lead_seconds"], 720)
 
     def test_refuses_bad_requests(self):
         self.assertEqual(self.call(token="wrong")[0], 401)

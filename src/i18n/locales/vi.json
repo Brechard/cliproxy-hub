@@ -2546,8 +2546,17 @@
     "used_at": "Tự động dùng lúc {{time}}",
     "retrying": "Thử lại lúc {{time}} (lần trước: {{reason}})",
     "wait": "Chờ đến phút cuối",
-    "wait_hint": "Giữ lượt đặt lại này đến một phút trước khi hết hạn rồi luôn dùng nó. Khi tắt: dùng trước 5 phút.",
-    "save_failed": "Không thể lưu cài đặt."
+    "wait_hint": "Giữ lượt đặt lại này đến một phút trước khi hết hạn rồi luôn dùng nó. Khi tắt: dùng trước {{minutes}} phút.",
+    "save_failed": "Không thể lưu cài đặt.",
+    "title": "Đặt lại tự động",
+    "description": "Các lượt đặt lại Codex và Claude đã lưu được dùng ngay trước khi hết hạn.",
+    "off": "Đã tắt trên bộ định tuyến (AUTO_REDEEM=off). Không lượt nào được dùng tự động.",
+    "lead_label": "Số phút trước khi hết hạn",
+    "none": "Tài khoản đang bật không có lượt đặt lại nào.",
+    "expires": "Hết hạn {{time}}",
+    "last_used": "Lần tự động dùng gần nhất: {{name}}, {{time}}",
+    "due_title": "Dùng lượt đặt lại ngay?",
+    "due_message": "Một số lượt còn chưa đến {{minutes}} phút là hết hạn. Lưu sẽ dùng ngay: {{number}}."
   },
   "claude_reset": {
     "expiry_title": "Hết hạn đặt lại thủ công ({{timezone}})",

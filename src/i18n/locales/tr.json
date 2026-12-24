@@ -2546,8 +2546,17 @@
     "used_at": "Otomatik kullanım: {{time}}",
     "retrying": "Yeniden deneme: {{time}} (son deneme: {{reason}})",
     "wait": "Son dakikaya kadar bekle",
-    "wait_hint": "Bu sıfırlamayı süresi dolmadan bir dakika öncesine kadar tutar, sonra mutlaka kullanır. Kapalıyken 5 dakika önce kullanılır.",
-    "save_failed": "Ayar kaydedilemedi."
+    "wait_hint": "Bu sıfırlamayı süresi dolmadan bir dakika öncesine kadar tutar, sonra mutlaka kullanır. Kapalıyken {{minutes}} dakika önce kullanılır.",
+    "save_failed": "Ayar kaydedilemedi.",
+    "title": "Otomatik sıfırlamalar",
+    "description": "Biriken Codex ve Claude sıfırlamaları süreleri dolmadan hemen önce kullanılır.",
+    "off": "Yönlendiricide kapalı (AUTO_REDEEM=off). Hiçbir sıfırlama otomatik kullanılmaz.",
+    "lead_label": "Bitişten önceki dakika",
+    "none": "Etkin hesaplarda birikmiş sıfırlama yok.",
+    "expires": "Bitiş {{time}}",
+    "last_used": "Son otomatik kullanım: {{name}}, {{time}}",
+    "due_title": "Sıfırlamalar şimdi kullanılsın mı?",
+    "due_message": "Bazı sıfırlamaların bitmesine {{minutes}} dakikadan az kaldı. Kaydedince hemen kullanılır: {{number}}."
   },
   "claude_reset": {
     "expiry_title": "Elle Sıfırlama Bitişi ({{timezone}})",

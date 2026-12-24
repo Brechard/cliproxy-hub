@@ -2537,8 +2537,17 @@
     "used_at": "將於 {{time}} 自動使用",
     "retrying": "將於 {{time}} 重試（上次結果：{{reason}}）",
     "wait": "等到最後一分鐘",
-    "wait_hint": "保留此重置，直到到期前一分鐘，屆時一定會使用。關閉時：在到期前 5 分鐘使用。",
-    "save_failed": "無法儲存此設定。"
+    "wait_hint": "保留此重置，直到到期前一分鐘，屆時一定會使用。關閉時：在到期前 {{minutes}} 分鐘使用。",
+    "save_failed": "無法儲存此設定。",
+    "title": "自動重置",
+    "description": "已存的 Codex 和 Claude 重置會在到期前自動使用。",
+    "off": "已在路由器上關閉（AUTO_REDEEM=off），不會自動使用重置。",
+    "lead_label": "到期前分鐘數",
+    "none": "已啟用的帳號沒有已存的重置。",
+    "expires": "到期時間 {{time}}",
+    "last_used": "上次自動使用：{{name}}，{{time}}",
+    "due_title": "立即使用重置？",
+    "due_message": "部分重置距離到期已不足 {{minutes}} 分鐘。儲存後會立即使用，數量：{{number}}。"
   },
   "claude_reset": {
     "expiry_title": "主動重置過期時間（{{timezone}}）",

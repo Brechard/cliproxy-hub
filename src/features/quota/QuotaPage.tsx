@@ -24,11 +24,13 @@ import { useNow } from '@/hooks/useNow';
 import { useRevealGroup } from '@/hooks/motion';
 import { useAuthStore, useQuotaStore, useThemeStore } from '@/stores';
 import type { AuthFileItem, ResolvedTheme } from '@/types';
-import { getQuotaCacheKey } from '@/utils/quota/identity';
+import { normalizeAuthIndex } from '@/utils/quota';
+import { getQuotaCacheKey, getQuotaDisplayName } from '@/utils/quota/identity';
 import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
 import { QuotaHeader } from './components/QuotaHeader';
 import { QuotaCard } from './components/QuotaCard';
 import { QuotaTimeline } from './components/QuotaTimeline';
+import { AutoRedeemCard } from '@/features/autoRedeem/AutoRedeemCard';
 import { useAutoRedeem } from '@/features/autoRedeem/useAutoRedeem';
 import { QuotaHistorySection } from '@/features/quotaHistory/QuotaHistorySection';
 import {
@@ -293,6 +295,15 @@ export function QuotaPage() {
   /* ---------- 加载与操作 ---------- */
 
   const autoRedeem = useAutoRedeem();
+  const accountNameFor = useCallback(
+    (authIndex: string) => {
+      const file = files.find(
+        (item) => normalizeAuthIndex(item.auth_index ?? item.authIndex) === authIndex
+      );
+      return file && getQuotaDisplayName(file).replace(/\.json$/, '');
+    },
+    [files]
+  );
   const { batchLoading, loadQuota } = useQuotaBatchLoader();
   const { resettingQuotaName, refreshQuota, resetQuota } = useQuotaActions(disableControls);
 
@@ -414,6 +425,10 @@ export function QuotaPage() {
             onChange={handleTabChange}
           />
         </div>
+
+        {autoRedeem && (tab === 'all' || tab === 'claude' || tab === 'codex') && (
+          <AutoRedeemCard plan={autoRedeem} nameFor={accountNameFor} disabled={disableControls} />
+        )}
 
         <QuotaHistorySection
           providers={

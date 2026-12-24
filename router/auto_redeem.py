@@ -1,12 +1,12 @@
 """Uses banked Codex and Claude limit resets just before they expire, so none is lost.
 
-By default a reset is used 5 minutes before it expires. A reset marked "wait" in the panel is
+By default a reset is used 5 minutes before it expires; the panel can change that. A reset marked "wait" in the panel is
 held until its last minute, to get the most out of the current window; in the last minute it is
-always used. A try that fails is repeated every minute, then every 10 seconds in the last
-minute, until the reset is used or expires.
+always used. A try that fails is repeated every 10 minutes, every minute in the last 5 minutes
+and every 10 seconds in the last minute, until the reset is used or expires.
 
-GET and POST /v1/quota-history/auto-redeem (history_server.py) list the resets and set a
-reset's mode. AUTO_REDEEM=off turns redemption off; resets are still listed.
+GET and POST /v1/quota-history/auto-redeem (history_server.py) list the resets, set a
+reset's mode and set the time before expiry. AUTO_REDEEM=off turns redemption off; resets are still listed.
 
 Spending twice is prevented by the providers' own idempotency: the request ID is saved before
 the claim is sent and reused until the provider gives a clear answer, also across restarts.
@@ -23,8 +23,11 @@ import uuid
 
 import reset_router
 
-LEAD = 300  # seconds before expiry at which a reset is used by default
+LEAD = 300  # seconds before expiry at which a reset is used, unless the panel changed it
+MAX_LEAD = 86400
 LAST_MINUTE = 60  # a waiting reset is used now, whatever happened before
+EARLY_RETRY = 600  # a long lead must not mean hundreds of requests
+CLOSE = 300  # from here on, retry every minute
 RETRY = 60
 LAST_RETRY = 10
 DISCOVER = 3600  # resets last for days, and Anthropic throttles frequent usage reads
@@ -152,7 +155,7 @@ class Redeemer:
         self.resets = {}  # "auth_index:reset id" -> reset
         self.accounts = {}  # auth_index -> when to list its resets again
         self.busy = set()  # accounts a thread is working on
-        self.saved = {"wait": {}, "claims": {}, "history": []}
+        self.saved = {"wait": {}, "claims": {}, "history": [], "lead": LEAD}
         self.load()
 
     # Saved state: modes and open claims by reset key, with the expiry so old ones are dropped.
@@ -176,6 +179,8 @@ class Redeemer:
         for name, empty in self.saved.items():
             if isinstance(data.get(name), type(empty)):
                 self.saved[name] = data[name]
+        if not LAST_MINUTE <= self.saved["lead"] <= MAX_LEAD:
+            self.saved["lead"] = LEAD
 
     def save(self):
         """Raises if the state cannot be written: a claim must not be sent unrecorded."""
@@ -203,13 +208,16 @@ class Redeemer:
         """When the next try is due."""
         reset = self.resets[key]
         last_minute = reset["expires"] - LAST_MINUTE
-        if reset["tried"] is not None:
-            gap = LAST_RETRY if reset["tried"] >= last_minute else RETRY
-            due = reset["tried"] + gap
-            if reset["tried"] < last_minute:
-                due = min(due, last_minute)
-        else:
-            due = reset["expires"] - LEAD
+        due = reset["expires"] - self.saved["lead"]
+        tried = reset["tried"]
+        if tried is not None:
+            if tried >= last_minute:
+                retry = tried + LAST_RETRY
+            elif tried >= reset["expires"] - CLOSE:
+                retry = min(tried + RETRY, last_minute)
+            else:
+                retry = min(tried + EARLY_RETRY, reset["expires"] - CLOSE)
+            due = max(due, retry)
         if key in self.saved["wait"] or reset["held"]:
             due = max(due, last_minute)
         return due
@@ -231,10 +239,19 @@ class Redeemer:
                 raise
             return True
 
+    def set_lead(self, seconds):
+        with self.lock:
+            before, self.saved["lead"] = self.saved["lead"], seconds
+            try:
+                self.save()
+            except OSError:
+                self.saved["lead"] = before
+                raise
+
     def state(self):
         with self.lock:
             return {
-                "enabled": enabled(), "lead_seconds": LEAD, "last_minute_seconds": LAST_MINUTE,
+                "enabled": enabled(), "lead_seconds": self.saved["lead"], "last_minute_seconds": LAST_MINUTE,
                 "resets": [{
                     "auth_index": reset["auth_index"], "id": reset["id"],
                     "provider": reset["provider"], "expires_at": reset["expires"],
@@ -317,7 +334,7 @@ class Redeemer:
                 # The limits are clear now, so another reset would refill nothing yet.
                 for other in self.resets.values():
                     if (other["auth_index"] == reset["auth_index"]
-                            and other["expires"] - self.clock() <= LEAD):
+                            and other["expires"] - self.clock() <= self.saved["lead"]):
                         other["held"] = True
             try:
                 self.save()
@@ -445,6 +462,15 @@ def update(raw):
     """Handle a POST body. Returns (http status, body)."""
     try:
         body = json.loads(raw)
+        if isinstance(body, dict) and "lead_minutes" in body:
+            minutes = body["lead_minutes"]
+            if type(minutes) is not int or not LAST_MINUTE <= minutes * 60 <= MAX_LEAD:
+                return 400, {"error": "lead_minutes must be 1 to %d" % (MAX_LEAD // 60)}
+            try:
+                instance().set_lead(minutes * 60)
+            except OSError:
+                return 500, {"error": "could not save"}
+            return 200, instance().state()
         index, reset_id, mode = str(body["auth_index"]), body["id"], body["mode"]
     except (ValueError, KeyError, TypeError):
         return 400, {"error": "auth_index, id and mode are required"}

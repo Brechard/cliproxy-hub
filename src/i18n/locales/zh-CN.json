@@ -2537,8 +2537,17 @@
     "used_at": "将于 {{time}} 自动使用",
     "retrying": "将于 {{time}} 重试（上次结果：{{reason}}）",
     "wait": "等到最后一分钟",
-    "wait_hint": "保留此重置，直到过期前一分钟，届时一定会使用。关闭时：在过期前 5 分钟使用。",
-    "save_failed": "无法保存该设置。"
+    "wait_hint": "保留此重置，直到过期前一分钟，届时一定会使用。关闭时：在过期前 {{minutes}} 分钟使用。",
+    "save_failed": "无法保存该设置。",
+    "title": "自动重置",
+    "description": "已存的 Codex 和 Claude 重置会在过期前自动使用。",
+    "off": "已在路由器上关闭（AUTO_REDEEM=off），不会自动使用重置。",
+    "lead_label": "过期前分钟数",
+    "none": "已启用的账号没有已存的重置。",
+    "expires": "过期时间 {{time}}",
+    "last_used": "上次自动使用：{{name}}，{{time}}",
+    "due_title": "立即使用重置？",
+    "due_message": "部分重置距离过期已不足 {{minutes}} 分钟。保存后会立即使用，数量：{{number}}。"
   },
   "claude_reset": {
     "expiry_title": "主动重置过期时间（{{timezone}}）",

@@ -30,10 +30,11 @@ under the history prefix so a reverse proxy that publishes `/v1/quota-history` p
 
 It also uses banked Codex and Claude limit resets before they expire (`auto_redeem.py`):
 
-- A reset is used 5 minutes before it expires. "Wait until the last minute" on the panel's Quotas
+- A reset is used 5 minutes before it expires. The panel's Quota page can change this to anything
+  from 1 minute to 24 hours. "Wait until the last minute" on the panel's Quotas
   page holds that reset until 1 minute before expiry; then it is always used.
-- A failed try is repeated every minute, and every 10 seconds in the last minute, until the reset
-  is used or expires. Some resets are refused by the provider while no limit has been reached.
+- A failed try is repeated every 10 minutes, every minute in the last 5 minutes and every 10
+  seconds in the last minute, until the reset is used or expires. Some resets are refused by the provider while no limit has been reached.
 - When several resets of one account expire together, one is used and the others are held until the
   last minute.
 - Accounts disabled in the proxy are left alone, so their resets can expire. Antigravity has no
