@@ -2533,6 +2533,13 @@
       "moreQuickConnect": "更多快速接入"
     }
   },
+  "auto_redeem": {
+    "used_at": "将于 {{time}} 自动使用",
+    "retrying": "将于 {{time}} 重试（上次结果：{{reason}}）",
+    "wait": "等到最后一分钟",
+    "wait_hint": "保留此重置，直到过期前一分钟，届时一定会使用。关闭时：在过期前 5 分钟使用。",
+    "save_failed": "无法保存该设置。"
+  },
   "claude_reset": {
     "expiry_title": "主动重置过期时间（{{timezone}}）",
     "grant_number": "第 {{index}} 批",

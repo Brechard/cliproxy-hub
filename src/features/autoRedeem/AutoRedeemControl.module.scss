@@ -1,0 +1,16 @@
+/* A second line inside the reset row, which is a wrapping flex container. */
+.root {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px $spacing-sm;
+  min-width: 0;
+  color: var(--text-secondary);
+}
+
+.when {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

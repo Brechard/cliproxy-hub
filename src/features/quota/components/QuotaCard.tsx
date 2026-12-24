@@ -16,6 +16,9 @@ import {
   getTypeLabel,
   isThemeSurfaceIconProvider,
 } from '@/features/authFiles/constants';
+import { normalizeAuthIndex } from '@/utils/quota';
+import { AutoRedeemControl } from '@/features/autoRedeem/AutoRedeemControl';
+import type { AutoRedeemPlan } from '@/features/autoRedeem/useAutoRedeem';
 import { bindQuotaClasses } from '../types';
 import { QUOTA_ADAPTERS, type QuotaCardState } from '../providers';
 import { isQuotaRefreshDisabled, type QuotaFileEntry } from '../logic';
@@ -48,6 +51,8 @@ export type QuotaCardProps = {
   onToggleGlance?: () => void;
   /** Codex only: credentials in the panel sharing this account user's credit setting. */
   creditOverageSharedCount?: number;
+  /** The router's plan for banked resets; null when it has none. */
+  autoRedeem?: AutoRedeemPlan | null;
   onRefresh: () => void;
   onReset: () => void;
 };
@@ -63,6 +68,7 @@ export function QuotaCard(props: QuotaCardProps) {
     glance,
     onToggleGlance,
     creditOverageSharedCount = 1,
+    autoRedeem,
     onRefresh,
     onReset,
   } = props;
@@ -97,6 +103,16 @@ export function QuotaCard(props: QuotaCardProps) {
       : entry.type;
   const iconSrc = getAuthFileIcon(providerType, resolvedTheme);
   const typeLabel = getTypeLabel(t, providerType);
+  const authIndex = normalizeAuthIndex(file.auth_index ?? file.authIndex);
+  const resetControl = autoRedeem
+    ? (resetId: string) => (
+        <AutoRedeemControl
+          reset={autoRedeem.resetFor(authIndex, resetId)}
+          plan={autoRedeem}
+          disabled={!canRefresh}
+        />
+      )
+    : undefined;
   // Claude banked resets join the plan chip row; their expiry list follows it.
   const showClaudeReset = entry.type === 'claude' && status === 'success';
   const claudePlanItems = showClaudeReset ? (
@@ -107,7 +123,11 @@ export function QuotaCard(props: QuotaCardProps) {
   ) : undefined;
   const claudeAfterPlan = showClaudeReset ? (
     <>
-      <ClaudeResetGrantDetails grants={claudeReset.grants} classes={quotaClasses} />
+      <ClaudeResetGrantDetails
+        grants={claudeReset.grants}
+        classes={quotaClasses}
+        resetControl={resetControl}
+      />
       {claudeReset.message && (
         <div role="status" className={quotaClasses.codexResetCreditsError}>
           {t(`claude_reset.${claudeReset.message}`)}
@@ -205,6 +225,7 @@ export function QuotaCard(props: QuotaCardProps) {
             classes={quotaClasses}
             planItems={claudePlanItems}
             afterPlan={entry.type === 'codex' ? codexAfterPlan : claudeAfterPlan}
+            resetControl={resetControl}
           />
         ) : !retainedClaudeUsage ? (
           <div className={styles.idleHint}>{t(`${adapter.i18nPrefix}.idle`)}</div>

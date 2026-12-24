@@ -2542,6 +2542,13 @@
       "moreQuickConnect": "More quick-connect partners"
     }
   },
+  "auto_redeem": {
+    "used_at": "Used automatically {{time}}",
+    "retrying": "Trying again {{time}} (last try: {{reason}})",
+    "wait": "Wait until the last minute",
+    "wait_hint": "Holds this reset until one minute before it expires, then always uses it. Off: used 5 minutes before.",
+    "save_failed": "The setting could not be saved."
+  },
   "claude_reset": {
     "expiry_title": "Manual reset expiry ({{timezone}})",
     "grant_number": "Grant {{index}}",

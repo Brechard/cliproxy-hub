@@ -108,4 +108,6 @@ export interface QuotaBodyProps<TState> {
   planItems?: ReactNode;
   /** Host-owned content placed right after the plan row, before usage rows. */
   afterPlan?: ReactNode;
+  /** Host-owned content under one banked reset, by reset id. */
+  resetControl?: (resetId: string) => ReactNode;
 }

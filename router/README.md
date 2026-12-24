@@ -26,6 +26,26 @@ files (`models.catalog`) only re-reads them on `POST /v8/management/models/refre
 script the endpoint answers 404 and the panel falls back to the proxy's refresh. The path sits
 under the history prefix so a reverse proxy that publishes `/v1/quota-history` publishes it too.
 
+## Banked resets
+
+It also uses banked Codex and Claude limit resets before they expire (`auto_redeem.py`):
+
+- A reset is used 5 minutes before it expires. "Wait until the last minute" on the panel's Quotas
+  page holds that reset until 1 minute before expiry; then it is always used.
+- A failed try is repeated every minute, and every 10 seconds in the last minute, until the reset
+  is used or expires. Some resets are refused by the provider while no limit has been reached.
+- When several resets of one account expire together, one is used and the others are held until the
+  last minute.
+- Accounts disabled in the proxy are left alone, so their resets can expire. Antigravity has no
+  banked resets.
+- Only the machine running this service and the proxy must be awake. Resets are listed hourly and
+  again just before use.
+
+`AUTO_REDEEM=off` in the service's environment stops it from using resets. Choices and open
+requests are kept in `~/.local/share/cliproxy-reset-router/auto-redeem.json` (override with
+`AUTO_REDEEM_FILE`). `GET` and `POST /v1/quota-history/auto-redeem` serve the panel. The tests use
+a local fake and refuse any other host, so running them never uses a real reset.
+
 It talks only to the Management API on `127.0.0.1:8317` (override with `CLIPROXY_URL`) and uses
 Python 3.9+ stdlib only.
 

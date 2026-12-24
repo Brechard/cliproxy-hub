@@ -29,6 +29,7 @@ import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
 import { QuotaHeader } from './components/QuotaHeader';
 import { QuotaCard } from './components/QuotaCard';
 import { QuotaTimeline } from './components/QuotaTimeline';
+import { useAutoRedeem } from '@/features/autoRedeem/useAutoRedeem';
 import { QuotaHistorySection } from '@/features/quotaHistory/QuotaHistorySection';
 import {
   CARD_ENTRANCE_BUDGET_MS,
@@ -291,6 +292,7 @@ export function QuotaPage() {
 
   /* ---------- 加载与操作 ---------- */
 
+  const autoRedeem = useAutoRedeem();
   const { batchLoading, loadQuota } = useQuotaBatchLoader();
   const { resettingQuotaName, refreshQuota, resetQuota } = useQuotaActions(disableControls);
 
@@ -379,6 +381,7 @@ export function QuotaPage() {
             ? codexCreditOverageCounts.get(codexCreditOverageKey(entry.file) ?? '')
             : undefined
         }
+        autoRedeem={autoRedeem}
         glance={layout === 'compact' ? !expandedCards.has(key) : undefined}
         onToggleGlance={() => toggleExpandedCard(key)}
         onRefresh={() => void refreshQuota(entry.file, QUOTA_ADAPTERS[entry.type])}

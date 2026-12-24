@@ -2542,6 +2542,13 @@
       "moreQuickConnect": "빠른 연결 파트너 더 보기"
     }
   },
+  "auto_redeem": {
+    "used_at": "{{time}}에 자동 사용",
+    "retrying": "{{time}}에 재시도 (마지막 결과: {{reason}})",
+    "wait": "마지막 1분까지 대기",
+    "wait_hint": "만료 1분 전까지 이 초기화를 보류한 뒤 반드시 사용합니다. 끄면 만료 5분 전에 사용합니다.",
+    "save_failed": "설정을 저장할 수 없습니다."
+  },
   "claude_reset": {
     "expiry_title": "수동 초기화 만료 시각 ({{timezone}})",
     "grant_number": "초기화 권한 {{index}}",

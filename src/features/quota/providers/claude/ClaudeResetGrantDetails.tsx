@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNow } from '@/hooks/useNow';
 import type { AnthropicResetGrant } from '@/services/api/claudeResetGrants';
@@ -9,10 +10,15 @@ import type { QuotaClassMap } from '../../types';
 interface ClaudeResetGrantDetailsProps {
   grants: readonly AnthropicResetGrant[];
   classes: QuotaClassMap;
+  resetControl?: (resetId: string) => ReactNode;
 }
 
 /** Match Codex's reset-credit details without treating a multi-reset grant as one credit. */
-export function ClaudeResetGrantDetails({ grants, classes }: ClaudeResetGrantDetailsProps) {
+export function ClaudeResetGrantDetails({
+  grants,
+  classes,
+  resetControl,
+}: ClaudeResetGrantDetailsProps) {
   const { t, i18n } = useTranslation();
   const now = useNow();
   const remaining = grants
@@ -47,6 +53,7 @@ export function ClaudeResetGrantDetails({ grants, classes }: ClaudeResetGrantDet
                 <span className={classes.quotaReset}>{t('claude_reset.expiry_unknown')}</span>
               )}
             </span>
+            {resetControl?.(grant.id)}
           </div>
         );
       })}

@@ -7,9 +7,10 @@ usable account whose weekly window resets soonest. Quota left at a reset is lost
 Running sessions keep their account (session affinity outranks priority).
 Codex accounts are only read for the history chart; their priorities stay as set.
 
-Talks only to the management API on 127.0.0.1. Never redeems or spends anything.
-With --serve it runs every 5 minutes and serves the recorded quota history to the
-management panel (see history_server.py); without it, it runs once.
+Talks only to the management API on 127.0.0.1. Routing itself never redeems or spends anything.
+With --serve it runs every 5 minutes, serves the recorded quota history to the management
+panel (see history_server.py) and uses banked resets before they expire (see auto_redeem.py);
+without it, it runs once.
 """
 import datetime as dt
 import json
@@ -74,14 +75,14 @@ def desired_priorities(accounts, now):
     return result
 
 
-def management(key, method, path, body=None):
+def management(key, method, path, body=None, timeout=30):
     request = urllib.request.Request(
         BASE + "/v0/management/" + path,
         data=None if body is None else json.dumps(body).encode(),
         method=method,
         headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
+    with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.load(response)
 
 

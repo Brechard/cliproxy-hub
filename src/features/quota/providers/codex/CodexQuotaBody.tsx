@@ -30,6 +30,7 @@ export function CodexQuotaBody({
   classes,
   planItems,
   afterPlan,
+  resetControl,
 }: QuotaBodyProps<CodexQuotaState>) {
   const { t, i18n } = useTranslation();
   const now = useNow();
@@ -161,6 +162,7 @@ export function CodexQuotaBody({
                     <QuotaResetLabel display={expiresDisplay} classes={classes} soon={soon} />
                   )}
                 </span>
+                {credit.id && resetControl?.(credit.id)}
               </div>
             );
           })}

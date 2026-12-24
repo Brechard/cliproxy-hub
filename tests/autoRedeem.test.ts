@@ -1,0 +1,118 @@
+import { beforeAll, describe, expect, test } from 'bun:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import i18n from '@/i18n';
+import { parseAutoRedeem, requestAutoRedeem } from '@/features/autoRedeem/api';
+import { AutoRedeemControl } from '@/features/autoRedeem/AutoRedeemControl';
+import { CodexQuotaBody } from '@/features/quota/providers/codex/CodexQuotaBody';
+import { bindQuotaClasses, QUOTA_CLASS_KEYS } from '@/features/quota/types';
+import type { CodexQuotaState } from '@/types';
+import { formatInstantShort } from '@/utils/quota';
+
+const raw = {
+  enabled: true,
+  resets: [
+    {
+      auth_index: 'a',
+      id: 'r1',
+      mode: 'wait',
+      next_try_at: 1000,
+      tries: 2,
+      last_error: 'http_429',
+    },
+    { auth_index: 'a', id: 'r2', mode: 'never', next_try_at: 1000 },
+  ],
+};
+const signed = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'X-Quota-History': '1' } });
+
+describe('auto-redeem client', () => {
+  test('parses resets and drops malformed ones', () => {
+    expect(parseAutoRedeem(raw).resets).toEqual([
+      {
+        authIndex: 'a',
+        id: 'r1',
+        mode: 'wait',
+        nextTryAtMs: 1_000_000,
+        tries: 2,
+        lastError: 'http_429',
+      },
+    ]);
+    expect(() => parseAutoRedeem({})).toThrow();
+  });
+
+  test('skips servers that are not the router and sends the change', async () => {
+    const calls: [string, RequestInit | undefined][] = [];
+    const state = await requestAutoRedeem({
+      baseUrls: ['http://proxy', 'http://proxy:8318'],
+      managementKey: 'key',
+      change: { authIndex: 'a', id: 'r1', mode: 'wait' },
+      fetchImpl: (async (url: string, init?: RequestInit) => {
+        calls.push([url, init]);
+        return calls.length === 1 ? new Response('{}') : signed(raw);
+      }) as unknown as typeof fetch,
+    });
+    expect(state?.enabled).toBe(true);
+    expect(calls[1][0]).toBe('http://proxy:8318/v1/quota-history/auto-redeem');
+    expect(calls[1][1]?.method).toBe('POST');
+    expect(JSON.parse(String(calls[1][1]?.body))).toEqual({
+      auth_index: 'a',
+      id: 'r1',
+      mode: 'wait',
+    });
+  });
+
+  test('an older router reads as unavailable; a rejected change throws', async () => {
+    const options = {
+      baseUrls: ['http://proxy'],
+      managementKey: 'key',
+      fetchImpl: (async () => signed({}, 404)) as unknown as typeof fetch,
+    };
+    expect(await requestAutoRedeem(options)).toBeNull();
+    await expect(
+      requestAutoRedeem({ ...options, change: { authIndex: 'a', id: 'x', mode: 'auto' } })
+    ).rejects.toThrow();
+  });
+});
+
+describe('auto-redeem control', () => {
+  beforeAll(async () => {
+    await i18n.changeLanguage('en');
+  });
+  const plan = { setMode: () => undefined, saving: false };
+  const [reset] = parseAutoRedeem(raw).resets;
+
+  test('shows the next try, its reason and the hold switch', () => {
+    const html = renderToStaticMarkup(createElement(AutoRedeemControl, { reset, plan }));
+    expect(html).toContain(formatInstantShort(reset.nextTryAtMs));
+    expect(html).toContain('http_429');
+    expect(html).toContain('checked');
+  });
+
+  test('renders nothing for a reset the router does not know', () => {
+    expect(renderToStaticMarkup(createElement(AutoRedeemControl, { reset: undefined, plan }))).toBe(
+      ''
+    );
+  });
+
+  test('sits under its own Codex credit', () => {
+    const quota = {
+      status: 'success',
+      windows: [],
+      rateLimitResetCredits: [
+        { id: 'r1', status: 'available', grantedAt: '', expiresAt: '2099-01-01T00:00:00Z' },
+      ],
+    } as unknown as CodexQuotaState;
+    const html = renderToStaticMarkup(
+      createElement(CodexQuotaBody, {
+        quota,
+        classes: bindQuotaClasses(
+          Object.fromEntries(QUOTA_CLASS_KEYS.map((key) => [key, key])),
+          'test'
+        ),
+        resetControl: (id: string) => createElement('i', null, `control-${id}`),
+      })
+    );
+    expect(html).toContain('control-r1');
+  });
+});

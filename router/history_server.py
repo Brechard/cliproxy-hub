@@ -9,6 +9,9 @@ because the key, not the origin, is what grants access.
 GET and POST /v1/quota-history/catalog-sync report and run the host's model catalog sync
 (catalog_sync.py). The path sits under the history prefix so a reverse proxy that already
 publishes /v1/quota-history publishes it too.
+
+GET and POST /v1/quota-history/auto-redeem list the banked resets that are used before they
+expire and set whether one waits for its last minute (auto_redeem.py).
 """
 import datetime as dt
 import hmac
@@ -20,6 +23,7 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+import auto_redeem
 import catalog_sync
 import quota_history
 from reset_router import KEY_FILE
@@ -30,6 +34,8 @@ INTERVAL = 300
 SERVICE_HEADER = "X-Quota-History"
 HISTORY_PATH = "/v1/quota-history"
 CATALOG_SYNC_PATH = HISTORY_PATH + "/catalog-sync"
+AUTO_REDEEM_PATH = HISTORY_PATH + "/auto-redeem"
+MAX_BODY = 4096
 
 
 def management_key():
@@ -42,7 +48,7 @@ class Handler(BaseHTTPRequestHandler):
         data = b"" if body is None else json.dumps(body, separators=(",", ":")).encode()
         self.send_response(status)
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "Authorization")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Expose-Headers", SERVICE_HEADER)
         # Lets the panel tell this service's 401 apart from another server's at the same path.
@@ -65,16 +71,30 @@ class Handler(BaseHTTPRequestHandler):
         return False
 
     def do_POST(self):
-        if urlparse(self.path).path != CATALOG_SYNC_PATH:
+        path = urlparse(self.path).path
+        if path not in (CATALOG_SYNC_PATH, AUTO_REDEEM_PATH):
             return self.reply(404, {"error": "not found"})
-        if self.authorized():
-            self.reply(*catalog_sync.run())
+        if not self.authorized():
+            return None
+        if path == CATALOG_SYNC_PATH:
+            return self.reply(*catalog_sync.run())
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = -1
+        if not 0 <= length <= MAX_BODY:
+            return self.reply(400, {"error": "bad request body"})
+        return self.reply(*auto_redeem.update(self.rfile.read(length)))
 
     def do_GET(self):
         url = urlparse(self.path)
         if url.path == CATALOG_SYNC_PATH:
             if self.authorized():
                 self.reply(200, catalog_sync.state())
+            return None
+        if url.path == AUTO_REDEEM_PATH:
+            if self.authorized():
+                self.reply(200, auto_redeem.instance().state())
             return None
         if url.path != HISTORY_PATH:
             return self.reply(404, {"error": "not found"})
@@ -105,5 +125,6 @@ def loop(run_once):
 def serve(run_once):
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     threading.Thread(target=loop, args=(run_once,), daemon=True).start()
+    auto_redeem.start()
     print("serving quota history on http://%s:%d/v1/quota-history" % (HOST, PORT))
     server.serve_forever()

@@ -2542,6 +2542,13 @@
     "unknown": "Không rõ",
     "remaining": "Còn lại {{percent}}%"
   },
+  "auto_redeem": {
+    "used_at": "Tự động dùng lúc {{time}}",
+    "retrying": "Thử lại lúc {{time}} (lần trước: {{reason}})",
+    "wait": "Chờ đến phút cuối",
+    "wait_hint": "Giữ lượt đặt lại này đến một phút trước khi hết hạn rồi luôn dùng nó. Khi tắt: dùng trước 5 phút.",
+    "save_failed": "Không thể lưu cài đặt."
+  },
   "claude_reset": {
     "expiry_title": "Hết hạn đặt lại thủ công ({{timezone}})",
     "grant_number": "Gói {{index}}",
