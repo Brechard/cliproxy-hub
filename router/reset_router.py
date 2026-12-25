@@ -5,7 +5,10 @@ Every run reads each pooled Claude account's 5-hour and weekly usage through the
 proxy's management API and sets credential priorities so new sessions go to the
 usable account whose weekly window resets soonest. Quota left at a reset is lost.
 Running sessions keep their account (session affinity outranks priority).
-Codex accounts are only read for the history chart; their priorities stay as set.
+Codex priorities stay as set; those accounts are read for the history chart and for cooldowns.
+
+The proxy blocks an account until the reset time in its last "limit reached" answer, even when
+the provider refills the quota earlier. The same readings lift such a cooldown early.
 
 Talks only to the management API on 127.0.0.1. Routing itself never redeems or spends anything.
 With --serve it runs every 5 minutes, serves the recorded quota history to the management
@@ -49,6 +52,14 @@ def window(usage, name):
     return entry.get("utilization"), parse_time(entry.get("resets_at"))
 
 
+def claude_exhausted(usage, now):
+    for name in ("seven_day", "five_hour"):
+        used, reset = window(usage, name)
+        if used is not None and used >= 100 and (reset is None or reset > now):
+            return True
+    return False
+
+
 def desired_priorities(accounts, now):
     """accounts: [{name, usage}] with usage from /api/oauth/usage.
 
@@ -57,13 +68,8 @@ def desired_priorities(accounts, now):
     """
     usable, exhausted = [], []
     for account in accounts:
-        weekly_used, weekly_reset = window(account["usage"], "seven_day")
-        five_used, five_reset = window(account["usage"], "five_hour")
-        weekly_out = weekly_used is not None and weekly_used >= 100 and (
-            weekly_reset is None or weekly_reset > now)
-        five_out = five_used is not None and five_used >= 100 and (
-            five_reset is None or five_reset > now)
-        if weekly_out or five_out:
+        _, weekly_reset = window(account["usage"], "seven_day")
+        if claude_exhausted(account["usage"], now):
             exhausted.append(account["name"])
         else:
             usable.append((weekly_reset is None or weekly_reset <= now,
@@ -150,6 +156,38 @@ def read_codex(key, files):
     return accounts
 
 
+def quota_available(account, now):
+    """True only when the reading clearly says so; a cooldown stays on an unclear one."""
+    usage = account["usage"]
+    if account["provider"] == "codex":
+        limit = usage.get("rate_limit") or {}
+        return limit.get("allowed") is True and limit.get("limit_reached") is False
+    return window(usage, "seven_day")[0] is not None and not claude_exhausted(usage, now)
+
+
+def lift_stale_cooldowns(key, files, accounts, now):
+    """Clear quota cooldowns the proxy still holds for accounts that have quota again.
+
+    files must be listed before the usage in accounts was read, so that a reading is
+    never older than the cooldown it lifts. Only the account-wide "limit reached"
+    cooldown counts: short rate limits and other errors are left to run out.
+    """
+    read = {account["name"]: account for account in accounts}
+    for entry in files:
+        account = read.get(entry["name"])
+        held = [c for c in entry.get("cooldowns") or [] if c.get("reason") == "credential_quota"]
+        if account is None or not held:
+            continue
+        try:
+            if not quota_available(account, now):
+                continue
+            management(key, "POST", "reset-quota", {"auth_index": entry["auth_index"]})
+            print("%s %s: quota is available again, cooldown until %s lifted" % (
+                now.isoformat(timespec="seconds"), entry["name"], held[0].get("retry_at")))
+        except Exception as error:
+            print("%s: cooldown not lifted: %s" % (entry["name"], error))
+
+
 def run_once(dry_run=False):
     with open(KEY_FILE) as handle:
         key = handle.read().strip()
@@ -164,6 +202,7 @@ def run_once(dry_run=False):
     except Exception as error:
         print("codex usage: %s" % error)
         codex = []
+    lift_stale_cooldowns(key, files, claude + codex, now)
     priorities = dict(desired or {})
     priorities.update({f["name"]: f.get("priority") for f in files if f.get("provider") == "codex"})
     try:

@@ -26,6 +26,19 @@ files (`models.catalog`) only re-reads them on `POST /v8/management/models/refre
 script the endpoint answers 404 and the panel falls back to the proxy's refresh. The path sits
 under the history prefix so a reverse proxy that publishes `/v1/quota-history` publishes it too.
 
+## Stale cooldowns
+
+After a "usage limit reached" answer CLIProxyAPI blocks the account until the reset time in that
+answer. It does not notice when the provider refills the quota earlier, or when a reset is used by
+hand, and keeps answering 429 `model_cooldown` for hours or days. Each run therefore compares the
+usage it has just read with the cooldowns the proxy reports, and calls `reset-quota` for a Codex or
+Claude account that is blocked by `credential_quota` but has quota again.
+
+An account that is still exhausted stays blocked, and so does one whose usage cannot be read. Short
+rate limits and other errors are not touched. This adds no requests to the providers: usage is read
+once per 5-minute run, however many requests are waiting, so a stale block lasts about 5 minutes at
+most. Lifted cooldowns are logged.
+
 ## Banked resets
 
 It also uses banked Codex and Claude limit resets before they expire (`auto_redeem.py`):
