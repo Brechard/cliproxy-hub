@@ -11,6 +11,11 @@
     <string>__INSTALL_DIR__/reset_router.py</string>
     <string>--serve</string>
   </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>AUTO_REDEEM</key>
+    <string>__AUTO_REDEEM__</string>
+  </dict>
   <key>KeepAlive</key>
   <true/>
   <key>RunAtLoad</key>

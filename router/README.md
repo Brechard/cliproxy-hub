@@ -111,6 +111,10 @@ Python 3.9+ stdlib only.
 2. Run `router/install.sh`. It copies the scripts to `~/.local/share/cliproxy-reset-router` and
    loads the `local.cliproxy-reset-router` launchd job.
 
+If another machine's router already manages the same accounts, install with
+`AUTO_REDEEM=off router/install.sh`. Two routers could otherwise each use a banked reset of one
+account at the same time. Later runs of the script keep the setting.
+
 The job runs `reset_router.py --serve`, which keeps running, routes every 5 minutes and serves
 history. `python3 reset_router.py --dry-run` prints what it would set without changing anything.
 Tests: `cd router && python3 -m unittest`.
