@@ -12,6 +12,9 @@ publishes /v1/quota-history publishes it too.
 
 GET and POST /v1/quota-history/auto-redeem list the banked resets that are used before they
 expire and set whether one waits for its last minute (auto_redeem.py).
+
+GET /v1/quota-history/recoveries tells clients of the proxy when an account has quota again
+(quota_recoveries.py).
 """
 import datetime as dt
 import hmac
@@ -26,15 +29,17 @@ from urllib.parse import parse_qs, urlparse
 import auto_redeem
 import catalog_sync
 import quota_history
+import quota_recoveries
 from reset_router import KEY_FILE
 
 HOST = os.environ.get("QUOTA_HISTORY_HOST", "127.0.0.1")
 PORT = int(os.environ.get("QUOTA_HISTORY_PORT", "8318"))
-INTERVAL = 300
+INTERVAL = quota_recoveries.INTERVAL
 SERVICE_HEADER = "X-Quota-History"
 HISTORY_PATH = "/v1/quota-history"
 CATALOG_SYNC_PATH = HISTORY_PATH + "/catalog-sync"
 AUTO_REDEEM_PATH = HISTORY_PATH + "/auto-redeem"
+RECOVERIES_PATH = HISTORY_PATH + "/recoveries"
 MAX_BODY = 4096
 
 
@@ -95,6 +100,10 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == AUTO_REDEEM_PATH:
             if self.authorized():
                 self.reply(200, auto_redeem.instance().state())
+            return None
+        if url.path == RECOVERIES_PATH:
+            if self.authorized():
+                self.reply(200, quota_recoveries.view())
             return None
         if url.path != HISTORY_PATH:
             return self.reply(404, {"error": "not found"})

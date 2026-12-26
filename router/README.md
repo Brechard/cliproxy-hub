@@ -39,6 +39,48 @@ rate limits and other errors are not touched. This adds no requests to the provi
 once per 5-minute run, however many requests are waiting, so a stale block lasts about 5 minutes at
 most. Lifted cooldowns are logged.
 
+## Recovery signal
+
+`GET /v1/quota-history/recoveries` tells clients of the proxy when an account has quota again, so
+work stopped by a usage limit can resume without waiting for the announced time. It takes the
+management key and sits under the history prefix, so it is published wherever the history is. It
+uses the readings above and adds no provider requests: a recovery shows up about 5 minutes after
+it happens at most, or later if a reading fails.
+
+```json
+{
+  "version": 1,
+  "now": "2026-12-26T10:20:00+00:00",
+  "interval_seconds": 300,
+  "pools": {"codex": {"usable": true, "accounts": [{
+    "account": "3f9c0a1be27d", "scope": null, "usable": true,
+    "observed_at": "2026-12-26T10:16:26+00:00",
+    "windows": [{"window": "5-hour", "percent": 17, "resets_at": "2026-12-26T15:01:00+00:00"}]}]}},
+  "events": [{
+    "id": "6f0e…", "at": "2026-12-26T10:01:21+00:00", "provider": "codex",
+    "account": "3f9c0a1be27d", "scope": null, "kind": "scheduled",
+    "windows": [{"window": "5-hour", "kind": "scheduled", "percent_before": 100, "percent": 0,
+      "announced_reset_at": "2026-12-26T10:00:00+00:00"}]}]
+}
+```
+
+- An event means the account is usable and the proxy no longer blocks it for quota. A refill that
+  leaves another window spent gives no event until that one recovers too.
+- Resume work that failed on this pool's quota before `at`; a failure after `at` is a new limit.
+  Match on `provider`, not on the time in the error: the proxy reports one account's reset, and
+  another account may be back days earlier.
+- `kind` is `early`, `scheduled` or `unknown`, for information only.
+- `scope` is null for the account's general limit, or the model or feature a separate limit is for.
+- `usable` of a pool covers general limits only, and is null without a reading in 15 minutes.
+- Events keep their `id` across restarts and stay for 14 days (200 at most), oldest first, so a
+  client that was off can catch up. One can appear for an account not seen at 100%: it may have
+  run out and been refilled between two readings.
+- `account` is an opaque alias. State is in `~/.local/share/cliproxy-reset-router/recoveries.json`
+  (override with `QUOTA_RECOVERIES_FILE`).
+
+To try a client against it without real accounts, run `python3 fake_proxy.py` in `router/`. It
+starts a fake proxy and the real router on local ports, with its own temporary state.
+
 ## Banked resets
 
 It also uses banked Codex and Claude limit resets before they expire (`auto_redeem.py`):

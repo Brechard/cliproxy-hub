@@ -171,21 +171,29 @@ def lift_stale_cooldowns(key, files, accounts, now):
     files must be listed before the usage in accounts was read, so that a reading is
     never older than the cooldown it lifts. Only the account-wide "limit reached"
     cooldown counts: short rate limits and other errors are left to run out.
+    Returns the names (still blocked, lifted).
     """
     read = {account["name"]: account for account in accounts}
+    blocked, lifted = set(), set()
     for entry in files:
         account = read.get(entry["name"])
         held = [c for c in entry.get("cooldowns") or [] if c.get("reason") == "credential_quota"]
-        if account is None or not held:
+        if not held:
+            continue
+        blocked.add(entry["name"])
+        if account is None:
             continue
         try:
             if not quota_available(account, now):
                 continue
             management(key, "POST", "reset-quota", {"auth_index": entry["auth_index"]})
+            blocked.discard(entry["name"])
+            lifted.add(entry["name"])
             print("%s %s: quota is available again, cooldown until %s lifted" % (
                 now.isoformat(timespec="seconds"), entry["name"], held[0].get("retry_at")))
         except Exception as error:
             print("%s: cooldown not lifted: %s" % (entry["name"], error))
+    return blocked, lifted
 
 
 def run_once(dry_run=False):
@@ -202,7 +210,14 @@ def run_once(dry_run=False):
     except Exception as error:
         print("codex usage: %s" % error)
         codex = []
-    lift_stale_cooldowns(key, files, claude + codex, now)
+    blocked, lifted = lift_stale_cooldowns(key, files, claude + codex, now)
+    try:
+        import quota_recoveries
+        quota_recoveries.record(
+            claude + codex, now, {f["name"] for f in files}, blocked, lifted)
+    except Exception as error:
+        # Clients then wait for the announced reset; routing must go on.
+        print("quota recoveries: %s" % error)
     priorities = dict(desired or {})
     priorities.update({f["name"]: f.get("priority") for f in files if f.get("provider") == "codex"})
     try:

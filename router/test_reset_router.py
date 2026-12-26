@@ -74,8 +74,10 @@ class RunOnce(unittest.TestCase):
             return {}
 
         import quota_history
+        import quota_recoveries
         with mock.patch.object(reset_router, "management", management), \
                 mock.patch("builtins.open", mock.mock_open(read_data="key")), \
+                mock.patch.object(quota_recoveries, "record"), \
                 mock.patch.object(quota_history, "record",
                                   lambda accounts, now, priorities: recorded.append(
                                       (accounts, priorities))):
@@ -122,9 +124,11 @@ class StaleCooldowns(unittest.TestCase):
         self.usage_status = 200
         self.reads, self.resets, self.reset_error = [], [], None
         import quota_history
+        import quota_recoveries
         for patch in (mock.patch.object(reset_router, "management", self.management),
                       mock.patch("builtins.open", mock.mock_open(read_data="key")),
-                      mock.patch.object(quota_history, "record")):
+                      mock.patch.object(quota_history, "record"),
+                      mock.patch.object(quota_recoveries, "record")):
             patch.start()
             self.addCleanup(patch.stop)
 
