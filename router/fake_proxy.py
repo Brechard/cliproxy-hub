@@ -165,7 +165,7 @@ class FakeProxy:
             "retry_at": dt.datetime.fromtimestamp(
                 account["cooldown"], dt.timezone.utc).isoformat(),
         }] if self.held(account) else []
-        return {"name": "codex-%s@example.test.json" % name, "provider": "codex",
+        return {"id": name, "name": "codex-%s@example.test.json" % name, "provider": "codex",
                 "auth_index": name, "priority": 0, "cooldowns": cooldowns}
 
     def usage(self, body):
